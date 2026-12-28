@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мої списки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:42px 18px;background:#f4f6fb;color:#202638;font:16px system-ui,Segoe UI,sans-serif}
+.app{max-width:720px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;gap:15px}
+h1{font-size:36px;letter-spacing:-1px;margin:0}header p{margin:5px 0;color:#778096}
+button,input{font:inherit}.plus{width:48px;height:48px;border:0;border-radius:15px;background:#2868e8;color:white;font-size:30px;cursor:pointer}
+.lists{display:grid;gap:17px}.card{background:white;border:1px solid #e4e8f0;border-radius:18px;padding:20px;box-shadow:0 5px 20px #26365a08}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}h2{font-size:20px;margin:0;overflow-wrap:anywhere}.count{font-size:13px;color:#778096;white-space:nowrap}
+.items{display:grid;gap:8px;margin-bottom:15px}.item{display:flex;align-items:center;gap:12px;min-height:47px;padding:10px 13px;border:1px solid #e4e8f0;border-radius:11px;background:white;transition:.15s}
+.item.done{background:#2868e8;color:white;border-color:#2868e8}.item input{appearance:none;width:20px;height:20px;flex:none;margin:0;border:2px solid #aeb7c8;border-radius:6px;background:white;display:grid;place-items:center;cursor:pointer}
+.item input:checked{border-color:white}.item input:checked:after{content:"";width:5px;height:9px;border:solid #2868e8;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-3px}
+.item span{overflow-wrap:anywhere;flex:1;min-width:0}.add{display:flex;gap:9px}.add input,.dialog input{flex:1;min-width:0;height:44px;padding:0 13px;border:1px solid #e0e5ef;border-radius:10px;background:#fbfcff;outline:none}
+input:focus{border-color:#8aaef8;box-shadow:0 0 0 3px #2868e817}.add button{border:0;border-radius:10px;padding:0 16px;background:#202638;color:white;cursor:pointer}
+.empty{text-align:center;padding:45px 18px;border:1px dashed #cbd2df;border-radius:16px;color:#778096}.empty strong{display:block;color:#202638;margin-bottom:6px}
+dialog{width:min(410px,calc(100% - 30px));border:0;border-radius:17px;padding:23px;box-shadow:0 20px 70px #15213a40}dialog::backdrop{background:#17203370;backdrop-filter:blur(3px)}
+.dialog h2{margin-bottom:7px}.dialog p{margin:0 0 16px;color:#778096;font-size:14px}.actions{display:flex;justify-content:flex-end;gap:9px;margin-top:15px}.actions button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer}.cancel{background:#edf0f6}.create{background:#2868e8;color:white}
+@media(max-width:500px){body{padding:25px 13px}.card{padding:16px}h1{font-size:30px}.add button{padding:0 12px}}
+</style></head><body><main class="app"><header><div><h1>Мої списки</h1><p>Усе, що потрібно не забути.</p></div><button class="plus" id="open" aria-label="Створити список">+</button></header><section class="lists" id="lists"></section></main>
+<dialog id="dlg" class="dialog"><form id="create"><h2>Новий список</h2><p>Придумай назву для свого списку.</p><input id="name" maxlength="60" placeholder="Наприклад, Продукти" required autocomplete="off"><div class="actions"><button type="button" class="cancel" id="cancel">Скасувати</button><button class="create">Створити</button></div></form></dialog>
+<script>
+const KEY="simple-lists-v1",root=document.querySelector("#lists"),dlg=document.querySelector("#dlg"),nameInput=document.querySelector("#name");
+let lists=[];try{const data=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(data))lists=data}catch{}
+function save(){localStorage.setItem(KEY,JSON.stringify(lists))}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function render(){root.replaceChildren();if(!lists.length){const e=el("div","empty");e.append(el("strong","","Тут поки порожньо"),document.createTextNode("Натисни «+», щоб створити свій перший список."));root.append(e);return}
+lists.forEach((list,index)=>{const card=el("article","card"),heading=el("div","heading");heading.append(el("h2","",list.name));heading.append(el("span","count",`${list.items.filter(x=>x.done).length} з ${list.items.length} виконано`));card.append(heading);
+const items=el("div","items");list.items.forEach(item=>{const row=el("label","item"+(item.done?" done":"")),check=document.createElement("input");check.type="checkbox";check.checked=item.done;check.addEventListener("change",()=>{item.done=check.checked;save();render()});row.append(check,el("span","",item.name));items.append(row)});card.append(items);
+const form=el("form","add"),input=document.createElement("input");input.placeholder="Додати пункт...";input.maxLength=100;input.required=true;const btn=el("button","","Додати");btn.type="submit";form.append(input,btn);form.addEventListener("submit",ev=>{ev.preventDefault();const value=input.value.trim();if(!value)return;list.items.push({name:value,done:false});save();render();root.querySelectorAll(".add input")[index]?.focus()});card.append(form);root.append(card)})}
+document.querySelector("#open").addEventListener("click",()=>{dlg.showModal();nameInput.focus()});document.querySelector("#cancel").addEventListener("click",()=>dlg.close());
+document.querySelector("#create").addEventListener("submit",ev=>{ev.preventDefault();const name=nameInput.value.trim();if(!name)return;lists.push({name,items:[]});save();render();nameInput.value="";dlg.close()});render();
+</script></body></html>
